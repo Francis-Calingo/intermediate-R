@@ -1,0 +1,386 @@
+---
+title: "Intermediate R Assignment"
+author: "Francis E. Calingo"
+format: html
+editor: visual
+---
+
+# Setup
+
+```{r}
+# Install packages
+
+pkgs <- c("tibble", "dplyr", "readr", "tidyr", "glue", "gert", "usethis", "ggplot2", "plotly")
+
+# install.packages(pkgs)
+# Install then load relevant packages. The "install.packages" function was removed after the packages have been loaded into this session to avoid errors in generating the document
+
+library(tibble)
+library(dplyr)
+library(readr)
+library(tidyr)
+library(glue)
+library(gert)
+library(usethis)
+library(ggplot2)
+library(plotly)
+```
+
+# PART 1: R Basics & Tidyverse Essentials
+
+### Answer 1
+
+```{r}
+# Download dataset
+
+board_games <- read_csv("https://mac-stat.github.io/data/boardgamegeeks.csv")
+board_games
+
+```
+
+### Answer 2
+
+```{r}
+# Create a new dataset but filtered by selected variables
+
+board_games_final <- select(board_games, c(name, year_published, game_weight, mean_rating, num_ratings,
+                min_players, max_players, mfg_playtime))
+board_games_final
+```
+
+### Answer 3
+
+```{r}
+board_games_final |> 
+  count(year_published) |> 
+  print(n=123) # To make all rows visible
+
+board_games_final |> arrange(year_published)
+
+board_games_final |> arrange(desc(year_published)) # To arrange in descending order
+```
+
+The "negative" years represent years in the BC era, so that is fine. However, I noticed that Backgammon was listed as "published" in the year 3000 BC, even though I know that first records of it were recorded in the AD era. Therefore, I will remove the row that contains "Backgammon".
+
+(Note: the chunk option "output: false" was used to show the code but hide the output)
+
+```{r}
+# Remove Backgammon
+
+#| output: false
+
+board_games_final <- board_games_final |> filter(name !="Backgammon") 
+board_games_final <- board_games_final |> rename(year_published_fixed = year_published)
+
+board_games_final |> arrange(year_published_fixed) # To check
+
+```
+
+### Answer 4
+
+```{r}
+
+# Check for na values
+sum(is.na(board_games_final$mean_rating)) 
+
+# The datatype for each column is "double". Convert the mean_rating column to type numeric.
+board_games_final <- board_games_final |> mutate(mean_rating=as.numeric(mean_rating))
+board_games_final
+
+# Calculate mean
+board_games_final$mean_rating |> mean()
+
+# Order game_weight in descending order
+board_games_final |> arrange(desc(game_weight))
+
+```
+
+In order, the 5 most complex games are: High Frontier 4 All; Advanced Squad Leader; 1817; High Frontier (Third Edition); On Mars. They are all amongst the highest-rated games. That makes sense, as it is possible that players take more enjoyment from being challenged.
+
+### Answer 5
+
+```{r}
+
+board_games_final |> 
+     ggplot(aes(x = mean_rating, y = game_weight)) +
+     geom_point(shape = 16, size = 3) +
+     labs(title = "Do Increased Difficulty Make Games More Highly Rated?", x = "Mean Rating Out of 10", y = "Difficulty Out of 5") +
+     theme_minimal()
+
+```
+
+```{r}
+
+# Had difficulties with this part
+
+###
+#p <- board_games_final |> 
+#     ggplot(aes(x = mean_rating, y = game_weight)) +
+#     geom_point(shape = 16, size = 3) +
+#     labs(title = "Do Increased Difficulty Make Games More Highly Rated?", x = "Mean Rating Out of 10", y = "Difficulty Out of 5") +
+#     theme_minimal()
+
+#ggplotly(p)
+
+```
+
+# PART 2: Functions, Iteration, and Debugging
+
+### Answer 6
+
+(Note: the chunk option "echo: false" was used to hide the code but show the output)
+
+```{r}
+
+#| echo: false
+
+roll_dice <- function(d=20, num_rolls) {
+  sample(1:d, size = num_rolls, replace = TRUE)
+} # Set d to 20, as the default number of sides
+
+roll_dice(18,2) # 18-sided die, rolled twice
+
+```
+
+Adjusted function
+
+```{r}
+
+# Had difficulties with this part
+
+#| echo: false
+
+#roll_dice <- function(d=20, num_rolls) {
+#  sample(1:d, size = num_rolls, replace = TRUE)
+  
+#  if num_rolls == 1 {print(glue("You rolled a d{d} die: {result}."))}
+#  else {print(glue("You rolled a {num_rolls} d{d} dice: [comma-separated results]. Sum: [total]"))}
+  
+#}
+
+```
+
+### Answer 7
+
+```{r}
+num_sols <- function(a, b, c) { 
+  
+  discriminant <- b^2 - 4*a*c
+  # There are three possibilities.
+  if (discriminant > 0) {
+    print(glue("The discriminant is {discriminant}. There are two real solutions."))
+  } else if (discriminant == 0) {
+    print(glue("The discriminant is {discriminant}. There is one real solution."))
+  } else {
+    print(glue("The discriminant is {discriminant}. There are no real solutions."))
+  }
+
+}
+
+num_sols(3,2,1)
+
+```
+
+The above makes sense. Since a=3, b=2, and c=1, the quadratic function will be completly above 0 on a plot for all real numbers x.
+
+For part b:
+
+```{r}
+quad_solve <- function(a, b, c) { 
+  
+  discriminant <- b^2 - 4 * a * c
+  
+  if (a == 0) {
+    stop("ERROR: 'a' cannot be zero")
+  }
+  
+  soln1 <- (-b + sqrt(discriminant)) / (2 * a)
+  soln2 <- (-b - sqrt(discriminant)) / (2 * a)
+  soln3 <- -b / (2 * a)
+  if (discriminant > 0) {
+    print(glue("There are two real solutions: {soln1} and {soln2}."))
+  } 
+  else if (discriminant == 0) {
+    print(glue("There is one real solution: {soln3}."))
+  }
+  else {
+    print(glue("There are no real solutions."))
+  }
+  
+}
+
+quad_solve(2,-1,-1)
+```
+
+### Answer 8
+
+Part a:
+
+"#\| include: false" was used to hide both the code and the output
+
+```{r}
+
+#| include: false
+
+n=37
+
+# Step 1: 37 is odd
+n <- n*3+1
+n
+
+# Step 2: 112 is even
+n <- n/2
+n
+
+# Step 3: 56 is even
+n <- n/2
+n
+
+# Step 4: 28 is even
+n <- n/2
+n
+
+# Step 5: 14 is even
+n <- n/2
+n
+
+# Step 6: 7 is odd
+n <- n*3+1
+n
+
+# Step 7: 22 is even
+n <- n/2
+n
+
+# Step 8: 11 is odd
+n <- n*3+1
+n
+
+# Step 9: 34 is even
+n <- n/2
+n
+
+# Step 10: 34 is even
+n <- n/2
+n
+
+```
+
+As we will see below, it would have taken 21 steps to get to 1.
+
+Now, to create the function:
+
+```{r}
+
+collatz_steps <- function(n) {
+  sequence <- n
+  steps <- 0
+  
+  while (n > 1) { # Remember, n has to be a positive integer
+    if (n %% 2 == 0) { # If n is an even number (i.e., divisible by 2)
+      n <- n / 2
+    } else {
+      n <- 3 * n + 1
+    }
+    
+    sequence <- c(sequence, n) # Returns vector
+    steps <- steps + 1 # Sequentially adds the steps
+  }
+  
+  return(list(
+    steps = steps,
+    sequence = sequence
+  ))
+}
+
+collatz_steps(4)
+```
+
+If we started at 4, it would have taken two steps to get to 1 ()
+
+```{r}
+collatz_steps(37)
+```
+
+### Answer 9
+
+```{r}
+# Load dataset
+
+scores <- data.frame(
+  Math = c(88, 92, 76, 81, 95),
+  English = c(91, 85, 79, 88, 90),
+  History = c(84, 89, 90, 75, 92),
+  Science = c(90, 94, 80, 85, 88)
+)
+rownames(scores) <- c("Alice", "Bob", "Charlie", "David", "Eva")
+
+scores
+```
+
+```{r}
+# To get the average of each person, you need the average for each row:
+
+apply(scores, 1, mean)
+
+# To get the average of each subject, you need the average for each column:
+
+apply(scores, 2, mean)
+```
+
+### Answer 10
+
+```{r}
+average_all <- function(x, y, z) {
+  combined <- c(x, y, z)
+  clean <- na.omit(combined)
+  # Check for empty input
+  if (length(clean) == 0)
+    stop("No valid numbers!")
+  total <- sum(clean)
+  n <- length(x + y + z)
+  mean_val <- total / n
+  return(mean_val)
+}
+
+# Try this to see if it works:
+x <- c(1, 2, 3, NA)
+y <- c(4, 5, NA)
+z <- c(6, 7, 8)
+mean(1:8) # Correct mean
+average_all(x, y, z) # Computed mean
+```
+
+The means do not match, so there is an issue with the function. To debug:
+
+```{r}
+debug(average_all)
+average_all(x, y, z)
+undebug(average_all)
+```
+
+The issue is at n \<- length(x + y + z). It returns the total number of elements from all three vectors, including NA values, which results in a discrepancy. Therefore, it should be replaced with:
+
+```{r}
+average_all <- function(x, y, z) {
+  combined <- c(x, y, z)
+  clean <- na.omit(combined)
+  # Check for empty input
+  if (length(clean) == 0)
+    stop("No valid numbers!")
+  total <- sum(clean)
+  n <- length(clean)
+  mean_val <- total / n
+  return(mean_val)
+}
+```
+
+```{r}
+# Testing
+x <- c(1, 2, 3, NA)
+y <- c(4, 5, NA)
+z <- c(6, 7, 8)
+average_all(x, y, z)
+```
+
+It is correct now.
